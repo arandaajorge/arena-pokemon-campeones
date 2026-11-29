@@ -67,6 +67,7 @@ let roomId=null;
 
 let accelerating=false;
 let raceSpeed=0;
+let raceDistance=0;
 let rivalSpeed=0;
 let lastSpeedSent=0;
 let raceConnected=false;
