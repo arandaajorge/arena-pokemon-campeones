@@ -43,6 +43,16 @@ style="display:block;width:100%;max-width:400px;margin:auto;border-radius:14px;b
   🏁 Distancia: 0 m
 </p>
 
+<p id="onlineRivalDistance"
+   style="color:#67e8f9;font-weight:bold">
+  🏎️ Rival: 0 m
+</p>
+
+<p id="onlineRaceLeader"
+   style="color:#86efac;font-size:18px;font-weight:bold">
+  🏁 Carrera en progreso
+</p>
+
 </div>
 
 <p id="onlineRaceNotice" aria-live="polite">
