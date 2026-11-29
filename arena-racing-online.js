@@ -79,6 +79,15 @@ let accelerating=false;
 let raceSpeed=0;
 let raceDistance=0;
   
+rivalDistance=0;
+lastDistanceSent=0;
+
+panel.querySelector('#onlineRivalDistance').textContent=
+  '🏎️ Rival: 0 m';
+
+panel.querySelector('#onlineRaceLeader').textContent=
+  '🏁 Carrera en progreso';
+
 let rivalDistance=0;
 let lastDistanceSent=0;
 
