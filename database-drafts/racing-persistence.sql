@@ -16,7 +16,7 @@ create policy racing_config_member_read on public.racing_match_config
 for select to authenticated using (
   exists (select 1 from public.game_matches m
     join public.game_rooms r on r.id=m.room_id
-    where m.id=match_id and r.game_type='racing'
+    where m.id=racing_match_config.match_id and r.game_type='racing'
       and public.is_room_member(r.id))
 );
 create policy racing_config_host_insert on public.racing_match_config
@@ -24,7 +24,7 @@ for insert to authenticated with check (
   start_at between now() and now()+interval '10 seconds'
   and exists (select 1 from public.game_matches m
     join public.game_rooms r on r.id=m.room_id
-    where m.id=match_id and r.game_type='racing'
+    where m.id=racing_match_config.match_id and r.game_type='racing'
       and m.status='playing' and r.status='playing'
       and r.host_id=(select auth.uid())
       and public.is_room_member(r.id))
@@ -44,14 +44,14 @@ grant select, insert on public.racing_player_checkpoint to authenticated;
 grant update(distance_m,lane,updated_at) on public.racing_player_checkpoint to authenticated;
 create policy racing_checkpoint_member_read on public.racing_player_checkpoint
 for select to authenticated using (
-  exists (select 1 from public.racing_match_config c where c.match_id=racing_player_checkpoint.match_id)
+  exists (select 1 from public.game_matches m join public.game_rooms r on r.id=m.room_id where m.id=racing_player_checkpoint.match_id and r.game_type='racing' and public.is_room_member(r.id))
 );
 create policy racing_checkpoint_self_insert on public.racing_player_checkpoint
 for insert to authenticated with check (
   player_id=(select auth.uid())
   and exists (select 1 from public.racing_match_config c
     join public.game_matches m on m.id=c.match_id
-    where c.match_id=racing_player_checkpoint.match_id and m.status='playing'
+    where c.match_id=racing_player_checkpoint.match_id and m.status='playing' and public.is_room_member(m.room_id)
     and racing_player_checkpoint.distance_m<=c.distance_m)
 );
 create policy racing_checkpoint_self_update on public.racing_player_checkpoint
@@ -77,7 +77,7 @@ revoke all on public.racing_player_finish from public, anon, authenticated;
 grant select, insert on public.racing_player_finish to authenticated;
 create policy racing_finish_member_read on public.racing_player_finish
 for select to authenticated using (
-  exists (select 1 from public.racing_match_config c where c.match_id=racing_player_finish.match_id)
+  exists (select 1 from public.game_matches m join public.game_rooms r on r.id=m.room_id where m.id=racing_player_finish.match_id and r.game_type='racing' and public.is_room_member(r.id))
 );
 create policy racing_finish_self_insert on public.racing_player_finish
 for insert to authenticated with check (
@@ -86,7 +86,7 @@ for insert to authenticated with check (
     join public.racing_player_checkpoint p on p.match_id=c.match_id
     join public.game_matches m on m.id=c.match_id
     where c.match_id=racing_player_finish.match_id and p.player_id=(select auth.uid())
-      and p.distance_m=c.distance_m and m.status='playing'
+      and p.distance_m=c.distance_m and m.status='playing' and public.is_room_member(m.room_id)
       and now()>=c.start_at+make_interval(secs=>c.distance_m/50.0)
       and racing_player_finish.elapsed_ms>=c.distance_m*20)
 );
