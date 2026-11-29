@@ -280,8 +280,28 @@ sendRaceMove();
     'Tu carril: '+(lane+1)+' de 3 · Movimiento local de prueba';
 }
 
-left.onclick=()=>move(-1);
-right.onclick=()=>move(1);
+
+function setupSteeringButton(button, direction){
+
+  button.style.touchAction='none';
+  button.style.userSelect='none';
+
+  button.addEventListener('pointerdown',e=>{
+    if(panel.hidden)return;
+
+    e.preventDefault();
+    move(direction);
+  });
+
+  button.addEventListener('click',e=>{
+    // Evitar doble movimiento en pantallas táctiles.
+    if(e.detail!==0)return;
+    move(direction);
+  });
+}
+
+setupSteeringButton(left,-1);
+setupSteeringButton(right,1);
 
 document.addEventListener('keydown',e=>{
   if(
