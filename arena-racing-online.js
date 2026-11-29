@@ -289,6 +289,24 @@ async function connectRaceRealtime(){
     otherLane=nextLane;
   });
 
+channel.on('broadcast',{
+  event:'car_distance'
+},({payload})=>{
+  if(roomId!==currentRoom)return;
+  if(Number(payload?.player_number)===number)return;
+
+  const distance=Number(payload?.distance);
+
+  if(!Number.isFinite(distance) || distance<0)return;
+
+  rivalDistance=distance;
+
+  panel.querySelector('#onlineRivalDistance').textContent=
+    '🏎️ Rival: '+Math.floor(rivalDistance)+' m';
+
+  updateRaceLeader();
+});
+
   channel.subscribe((state,err)=>{
     
 channel.on('broadcast',{
