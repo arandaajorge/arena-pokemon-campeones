@@ -156,6 +156,11 @@ function updateRaceSpeed(time){
       Math.min(180,raceSpeed+acceleration*dt)
     );
 
+raceDistance += (raceSpeed / 3.6) * dt;
+
+panel.querySelector('#onlineRaceDistance').textContent =
+  '🏁 Distancia: ' + Math.floor(raceDistance) + ' m';
+
     speedDisplay.textContent=
       'Velocidad: '+Math.round(raceSpeed)+' km/h';
     
