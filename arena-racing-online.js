@@ -66,6 +66,8 @@ let speedFrame=0;
 let lastSpeedTime=0;
 
 const accelerateButton=panel.querySelector('#onlineRaceAccelerate');
+  accelerateButton.style.touchAction='none';
+accelerateButton.style.userSelect='none';
 const speedDisplay=panel.querySelector('#onlineRaceSpeed');
 
 function setAccelerating(value){
