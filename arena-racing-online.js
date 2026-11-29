@@ -59,6 +59,116 @@ style="display:block;width:100%;max-width:400px;margin:auto;border-radius:14px;b
 Prueba los controles de tu vehículo.
 </p>`;
 
+// Paso 47: escenario inmersivo con HUD y controles dentro de la pista.
+// Se conservan los mismos IDs y los eventos multijugador existentes.
+const immersiveCSS=document.createElement('style');
+immersiveCSS.id='onlineRacingImmersiveStyles';
+immersiveCSS.textContent=`
+#onlineRacingTrack[hidden]{display:none!important}
+#onlineRacingTrack .race-stage{position:relative;width:100%;max-width:1100px;aspect-ratio:16/9;min-height:310px;margin:12px auto 0;overflow:hidden;border:2px solid #38bdf8;border-radius:18px;background:#101827;isolation:isolate;color:white;touch-action:manipulation}
+#onlineRacingTrack .race-stage canvas{display:block!important;width:100%!important;height:100%!important;max-width:none!important;border-radius:0!important}
+#onlineRacingTrack .race-hud{position:absolute;inset:0;z-index:2;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(8px,1.8vw,20px);text-shadow:0 2px 5px #000}
+#onlineRacingTrack .race-hud-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding-right:48px}
+#onlineRacingTrack .race-hud-top>div{display:grid;gap:4px;text-align:left}
+#onlineRacingTrack .race-hud-top>div:last-child{text-align:right}
+#onlineRacingTrack .race-hud p{margin:0;font-size:clamp(11px,1.6vw,19px);font-weight:800;line-height:1.25;background:#091529a8;padding:4px 8px;border-radius:9px}
+#onlineRacingTrack #onlineRaceSpeed{font-size:clamp(17px,3.2vw,36px)}
+#onlineRacingTrack #onlineRaceDistance{font-size:clamp(15px,2.6vw,27px)}
+#onlineRacingTrack .race-hud-bottom{display:flex;justify-content:center;align-items:center;padding-bottom:clamp(68px,12vw,98px)}
+#onlineRacingTrack #onlineRaceLeader{font-size:clamp(12px,1.8vw,20px)}
+#onlineRacingTrack .race-stage-controls{position:absolute;z-index:4;bottom:clamp(8px,2vw,18px);left:clamp(8px,2vw,18px);right:clamp(8px,2vw,18px);display:grid;grid-template-columns:minmax(50px,1fr) minmax(110px,2fr) minmax(50px,1fr);gap:clamp(6px,2vw,16px);align-items:end}
+#onlineRacingTrack .race-stage-controls button{width:100%;min-width:0;min-height:54px;padding:10px 5px;font-size:clamp(12px,2vw,19px);touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 4px 12px #0009}
+#onlineRacingTrack .race-fullscreen{position:absolute;z-index:5;right:8px;top:8px;padding:8px 10px;font-size:13px;background:#0e2445e8;color:white;border:1px solid #67e8f9}
+#onlineRacingTrack .race-stage:fullscreen{width:100vw;height:100dvh;max-width:none;min-height:0;aspect-ratio:auto;margin:0;border:0;border-radius:0}
+#onlineRacingTrack .race-stage:fullscreen .race-hud{padding:clamp(10px,2vw,28px)}
+#onlineRacingTrack .race-stage:fullscreen .race-stage-controls{bottom:max(12px,env(safe-area-inset-bottom))}
+#onlineRacingTrack .race-stage:fullscreen .race-hud-bottom{padding-bottom:clamp(65px,12vh,110px)}
+#onlineRacingTrack .race-stage.race-fullscreen-fallback{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;min-height:0!important;aspect-ratio:auto!important;margin:0!important;border:0!important;border-radius:0!important;z-index:99999!important}
+body.race-immersive-fallback{overflow:hidden!important}
+@media(max-width:600px) and (orientation:portrait){#onlineRacingTrack .race-stage:not(:fullscreen):not(.race-fullscreen-fallback){aspect-ratio:3/4;min-height:350px}#onlineRacingTrack .race-hud-top{gap:4px}#onlineRacingTrack .race-hud p{font-size:11px;padding:3px 5px}#onlineRacingTrack #onlineRaceSpeed{font-size:18px}#onlineRacingTrack #onlineRaceDistance{font-size:15px}#onlineRacingTrack .race-stage-controls button{font-size:12px}}
+@media(max-height:440px) and (orientation:landscape){#onlineRacingTrack .race-stage-controls button{min-height:44px;padding:5px}#onlineRacingTrack .race-hud-bottom{padding-bottom:52px}#onlineRacingTrack .race-hud p{font-size:12px}#onlineRacingTrack #onlineRaceSpeed{font-size:23px}}
+`;
+document.head.append(immersiveCSS);
+
+const stage=document.createElement('div');
+stage.id='onlineRaceStage';
+stage.className='race-stage';
+stage.setAttribute('aria-label','Pista de Turbo Racing Online');
+const originalCanvas=panel.querySelector('#onlineRaceCanvas');
+originalCanvas.parentNode.insertBefore(stage,originalCanvas);
+stage.append(originalCanvas);
+const hud=document.createElement('div');
+hud.className='race-hud';
+const hudTop=document.createElement('div');
+hudTop.className='race-hud-top';
+const hudLeft=document.createElement('div');
+const hudRight=document.createElement('div');
+for(const id of ['onlineRaceSpeed','onlineRivalSpeed'])hudLeft.append(panel.querySelector('#'+id));
+for(const id of ['onlineRaceDistance','onlineRivalDistance'])hudRight.append(panel.querySelector('#'+id));
+hudTop.append(hudLeft,hudRight);
+const hudBottom=document.createElement('div');
+hudBottom.className='race-hud-bottom';
+hudBottom.append(panel.querySelector('#onlineRaceLeader'));
+hud.append(hudTop,hudBottom);
+stage.append(hud);
+const stageControls=document.createElement('div');
+stageControls.className='race-stage-controls';
+for(const id of ['onlineRaceLeft','onlineRaceAccelerate','onlineRaceRight']){
+  const button=panel.querySelector('#'+id);
+  if(id==='onlineRaceLeft')button.textContent='◀ IZQUIERDA';
+  if(id==='onlineRaceRight')button.textContent='DERECHA ▶';
+  stageControls.append(button);
+}
+stage.append(stageControls);
+const fullButton=document.createElement('button');
+fullButton.id='onlineRaceFullscreen';
+fullButton.className='race-fullscreen';
+fullButton.type='button';
+fullButton.textContent='⛶ Pantalla completa';
+fullButton.setAttribute('aria-label','Alternar pantalla completa de la carrera');
+stage.append(fullButton);
+
+function isRaceFullscreen(){
+  return document.fullscreenElement===stage || stage.classList.contains('race-fullscreen-fallback');
+}
+function refreshFullscreenButton(){
+  fullButton.textContent=isRaceFullscreen()?'✕ Salir':'⛶ Pantalla completa';
+}
+function closeFallbackFullscreen(){
+  stage.classList.remove('race-fullscreen-fallback');
+  document.body.classList.remove('race-immersive-fallback');
+  refreshFullscreenButton();
+}
+async function exitRaceFullscreen(){
+  closeFallbackFullscreen();
+  if(document.fullscreenElement===stage){
+    try{await document.exitFullscreen();}catch(err){console.warn('No se pudo salir de pantalla completa',err);}
+  }
+  try{if(screen.orientation?.unlock)screen.orientation.unlock();}catch(err){}
+  refreshFullscreenButton();
+}
+fullButton.addEventListener('click',async()=>{
+  if(isRaceFullscreen()){
+    await exitRaceFullscreen();
+    return;
+  }
+  try{
+    if(!stage.requestFullscreen)throw new Error('Fullscreen API no disponible');
+    await stage.requestFullscreen();
+    try{if(screen.orientation?.lock)await screen.orientation.lock('landscape');}catch(err){
+      // Algunos navegadores no permiten bloquear la orientación.
+    }
+  }catch(err){
+    stage.classList.add('race-fullscreen-fallback');
+    document.body.classList.add('race-immersive-fallback');
+  }
+  refreshFullscreenButton();
+});
+document.addEventListener('fullscreenchange',refreshFullscreenButton);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && stage.classList.contains('race-fullscreen-fallback'))closeFallbackFullscreen();
+});
+
 root.append(panel);
 
 const canvas=panel.querySelector('canvas');
@@ -517,6 +627,7 @@ function update(detail){
     detail.game_type!=='racing'||
     detail.room_status!=='playing'
   ){
+    if(isRaceFullscreen())exitRaceFullscreen();
     panel.hidden=true;
     setAccelerating(false);
     raceConnected=false;
