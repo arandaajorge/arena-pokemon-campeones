@@ -213,7 +213,8 @@ function obstacles(distance, length){
   }
   return cars;
 }
-function activeRace(){return raceConnected&&config&&startAt&&Date.now()>=startAt&&finishTime===null;}
+function peerOnline(){return rivalReady&&Date.now()-lastPeerAt<=3000;}
+function activeRace(){return raceConnected&&peerOnline()&&config&&startAt&&Date.now()>=startAt&&finishTime===null;}
 function transmit(event,payload){
   if(raceConnected&&raceChannel)raceChannel.send({type:'broadcast',event,payload:{...payload,player_number:number}}).catch(console.error);
 }
@@ -252,7 +253,7 @@ function setAccelerating(value){
 let activePointer=null;
 
 accelerateButton.addEventListener('pointerdown',e=>{
-  if(panel.hidden || activePointer!==null)return;
+  if(panel.hidden || activePointer!==null || !activeRace())return;
 
   e.preventDefault();
 
@@ -302,12 +303,18 @@ document.addEventListener('visibilitychange',()=>{
 function updateRaceLeader(){
   const leader=panel.querySelector('#onlineRaceLeader');
 
-  if(!raceConnected){leader.textContent='Conectando…';return;}
-  if(finishTime!==null||rivalFinish!==null){
-    const won=finishTime!==null&&(rivalFinish===null||finishTime<=rivalFinish);
-    leader.textContent=finishTime!==null&&rivalFinish!==null&&Math.abs(finishTime-rivalFinish)<30?'🤝 Empate':won?'🏆 ¡Ganaste!':'🏁 Ganó '+names[number===1?1:0];
+  if(finishTime!==null&&rivalFinish!==null){
+    const tie=Math.abs(finishTime-rivalFinish)<30;
+    const won=finishTime<rivalFinish;
+    leader.textContent=tie?'🤝 Empate':won?'🏆 ¡Ganaste!':'🏁 Ganó '+names[number===1?1:0];
+    const format=ms=>(ms/1000).toFixed(2)+' s';
+    notice.textContent='Resultado local: Tú '+format(finishTime)+' · Rival '+format(rivalFinish);
     return;
   }
+  if(!raceConnected){leader.textContent='Conectando…';return;}
+  if(!peerOnline()){leader.textContent='⏸ Esperando al rival';return;}
+  if(finishTime!==null){leader.textContent='🏁 Meta completada · esperando rival';return;}
+  if(rivalFinish!==null){leader.textContent='🏁 Rival en meta · termina tu carrera';return;}
   if(!config){leader.textContent='Esperando configuración';return;}
   if(Date.now()<startAt){leader.textContent='Salida en '+Math.ceil((startAt-Date.now())/1000);return;}
   if(Math.abs(raceDistance-rivalDistance)<1){
@@ -343,7 +350,7 @@ function updateRaceSpeed(time){
         }
       }
       if(raceDistance>=config.length){finishTime=Date.now()-startAt;stopAccelerating();raceSpeed=0;}
-    }else{raceSpeed=0;if(accelerating)stopAccelerating();}
+    }else{raceSpeed=0;if(accelerating||activePointer!==null)stopAccelerating();}
     panel.querySelector('#onlineRaceDistance').textContent='🏁 '+Math.floor(raceDistance)+' / '+(config?.length||'—')+' m';
     speedDisplay.textContent='Velocidad: '+Math.round(raceSpeed)+' km/h';
     updateRaceLeader();
@@ -419,7 +426,7 @@ async function connectRaceRealtime(){
     if(Number.isInteger(payload.lane)&&payload.lane>=0&&payload.lane<=2)otherLane=payload.lane;
     if(Number.isFinite(payload.distance)&&payload.distance>=0&&payload.distance<=config.length)rivalDistance=Math.max(rivalDistance,payload.distance);
     if(Number.isFinite(payload.speed)&&payload.speed>=0&&payload.speed<=180)rivalSpeed=payload.speed;
-    if(rivalDistance>=config.length&&Number.isFinite(payload.finishTime)&&payload.finishTime>=0)rivalFinish=payload.finishTime;
+    if(rivalFinish===null&&payload.distance===config.length&&Number.isFinite(payload.finishTime)&&payload.finishTime>=0)rivalFinish=payload.finishTime;
     panel.querySelector('#onlineRivalDistance').textContent='🏎️ Rival: '+Math.floor(rivalDistance)+' m';
     panel.querySelector('#onlineRivalSpeed').textContent='Rival: '+Math.round(rivalSpeed)+' km/h';
     updateRaceLeader();
@@ -615,7 +622,7 @@ function update(detail){
   ){
     if(isRaceFullscreen())exitRaceFullscreen();
     panel.hidden=true;
-    setAccelerating(false);
+    stopAccelerating();
     raceConnected=false;
     roomId=null;
     connectedRoom=null;
@@ -644,7 +651,7 @@ function update(detail){
     rivalDistance=0;
     lastSpeedTime=0;
     raceConnected=false;
-    setAccelerating(false);
+    stopAccelerating();
     speedDisplay.textContent='Velocidad: 0 km/h';
     panel.querySelector('#onlineRaceDistance').textContent='🏁 Distancia: 0 m';
     panel.querySelector('#onlineRivalDistance').textContent='🏎️ Rival: 0 m';
