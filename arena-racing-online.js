@@ -469,6 +469,12 @@ function update(detail){
     otherLane=1;
     frame=0;
     raceSpeed=0;
+    
+raceDistance=0;
+
+panel.querySelector('#onlineRaceDistance').textContent =
+  '🏁 Distancia: 0 m';
+
     rivalSpeed=0;
 lastSpeedSent=0;
 
