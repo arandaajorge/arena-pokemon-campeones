@@ -14,7 +14,7 @@ panel.innerHTML=`
 <h3>🏁 Turbo Racing · Dos jugadores</h3>
 <p id="onlineRaceNames"></p>
 <p style="color:#fde68a;font-size:13px">
-PRUEBA DE CONTROLES · Los movimientos todavía no se transmiten al otro celular.
+Carrera online · Carriles, velocidad y distancia sincronizados.
 </p>
 <canvas id="onlineRaceCanvas" width="400" height="460"
 style="display:block;width:100%;max-width:400px;margin:auto;border-radius:14px;background:#111827"></canvas>
@@ -78,15 +78,6 @@ let roomId=null;
 let accelerating=false;
 let raceSpeed=0;
 let raceDistance=0;
-  
-rivalDistance=0;
-lastDistanceSent=0;
-
-panel.querySelector('#onlineRivalDistance').textContent=
-  '🏎️ Rival: 0 m';
-
-panel.querySelector('#onlineRaceLeader').textContent=
-  '🏁 Carrera en progreso';
 
 let rivalDistance=0;
 let lastDistanceSent=0;
@@ -263,6 +254,7 @@ async function connectRaceRealtime(){
   }
 
   if(connectedRoom===roomId && raceChannel)return;
+  raceConnected=false;
 
   if(raceChannel){
     await db.removeChannel(raceChannel);
@@ -308,7 +300,7 @@ channel.on('broadcast',{
 
   if(!Number.isFinite(distance) || distance<0)return;
 
-  rivalDistance=distance;
+  rivalDistance=Math.max(rivalDistance,distance);
 
   panel.querySelector('#onlineRivalDistance').textContent=
     '🏎️ Rival: '+Math.floor(rivalDistance)+' m';
@@ -316,26 +308,26 @@ channel.on('broadcast',{
   updateRaceLeader();
 });
 
+  channel.on('broadcast',{
+    event:'car_speed'
+  },({payload})=>{
+    if(roomId!==currentRoom)return;
+  
+    if(Number(payload?.player_number)===number)return;
+  
+    const speed=Number(payload?.speed);
+  
+    if(!Number.isFinite(speed))return;
+    if(speed<0 || speed>180)return;
+  
+    rivalSpeed=speed;
+  
+    panel.querySelector('#onlineRivalSpeed').textContent=
+      'Rival: '+Math.round(rivalSpeed)+' km/h';
+  });
+
   channel.subscribe((state,err)=>{
-    
-channel.on('broadcast',{
-  event:'car_speed'
-},({payload})=>{
-  if(roomId!==currentRoom)return;
-
-  if(Number(payload?.player_number)===number)return;
-
-  const speed=Number(payload?.speed);
-
-  if(!Number.isFinite(speed))return;
-  if(speed<0 || speed>180)return;
-
-  rivalSpeed=speed;
-
-  panel.querySelector('#onlineRivalSpeed').textContent=
-    'Rival: '+Math.round(rivalSpeed)+' km/h';
-});
-
+    if(roomId!==currentRoom || raceChannel!==channel)return;
     if(state==='SUBSCRIBED'){
       raceConnected=true;
       console.log('🏁 Carrera conectada en tiempo real');
@@ -353,7 +345,7 @@ channel.on('broadcast',{
 }
 
 function sendRaceMove(){
-  if(!raceChannel || !roomId)return;
+  if(!raceConnected || !raceChannel || !roomId)return;
 
   raceChannel.send({
     type:'broadcast',
@@ -371,7 +363,7 @@ function move(delta){
   lane=Math.max(0,Math.min(2,lane+delta));
 sendRaceMove();
   panel.querySelector('#onlineRaceNotice').textContent=
-    'Tu carril: '+(lane+1)+' de 3 · Movimiento local de prueba';
+    'Tu carril: '+(lane+1)+' de 3';
 }
 
 
@@ -513,7 +505,7 @@ function draw(){
 
   ctx.fillStyle='white';
   ctx.font='bold 16px sans-serif';
-  ctx.fillText('VISTA PREVIA · SIN SINCRONIZACIÓN',10,25);
+  ctx.fillText('TURBO RACING · ONLINE',10,25);
 
   animation=requestAnimationFrame(draw);
 }
@@ -527,6 +519,14 @@ function update(detail){
   ){
     panel.hidden=true;
     setAccelerating(false);
+    raceConnected=false;
+    roomId=null;
+    connectedRoom=null;
+    if(raceChannel){
+      const oldChannel=raceChannel;
+      raceChannel=null;
+      window.arenaOnlineSupabase?.removeChannel(oldChannel).catch(console.error);
+    }
 
     if(animation)cancelAnimationFrame(animation);
     animation=0;
@@ -541,27 +541,19 @@ function update(detail){
     otherLane=1;
     frame=0;
     raceSpeed=0;
-    
-raceDistance=0;
-
-panel.querySelector('#onlineRaceDistance').textContent =
-  '🏁 Distancia: 0 m';
-
+    raceDistance=0;
     rivalSpeed=0;
-lastSpeedSent=0;
-
-panel.querySelector('#onlineRivalSpeed').textContent=
-  'Rival: 0 km/h';
-lastSpeedSent=0;
-
-panel.querySelector('#onlineRivalSpeed').textContent=
-  'Rival: 0 km/h';
+    rivalDistance=0;
+    lastSpeedSent=0;
+    lastDistanceSent=0;
+    lastSpeedTime=0;
+    raceConnected=false;
     setAccelerating(false);
-    rivalSpeed=0;
-lastSpeedSent=0;
-
-panel.querySelector('#onlineRivalSpeed').textContent=
-  'Rival: 0 km/h';
+    speedDisplay.textContent='Velocidad: 0 km/h';
+    panel.querySelector('#onlineRaceDistance').textContent='🏁 Distancia: 0 m';
+    panel.querySelector('#onlineRivalDistance').textContent='🏎️ Rival: 0 m';
+    panel.querySelector('#onlineRivalSpeed').textContent='Rival: 0 km/h';
+    panel.querySelector('#onlineRaceLeader').textContent='🏁 Carrera en progreso';
   }
 
   number=Number(detail.player_number)||1;
