@@ -277,6 +277,7 @@ channel.on('broadcast',{
     }
 
     if(state==='CHANNEL_ERROR' || state==='TIMED_OUT'){
+      raceConnected=false;
       console.error('Error Realtime:',err);
       panel.querySelector('#onlineRaceNotice').textContent=
         '⚠️ No se pudo conectar la carrera online';
