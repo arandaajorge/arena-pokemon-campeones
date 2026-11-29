@@ -37,6 +37,12 @@ style="display:block;width:100%;max-width:400px;margin:auto;border-radius:14px;b
   <p id="onlineRivalSpeed" style="color:#67e8f9;font-weight:bold">
   Rival: 0 km/h
 </p>
+
+<p id="onlineRaceDistance"
+   style="color:#facc15;font-size:20px;font-weight:bold">
+  🏁 Distancia: 0 m
+</p>
+
 </div>
 
 <p id="onlineRaceNotice" aria-live="polite">
