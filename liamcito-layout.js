@@ -277,7 +277,7 @@
     intro(
       '🎲',
       'Adivina el número',
-      'Acierta y gana 20 monedas locales.'
+      'Acierta y gana 20 💎 LiamCoins.'
     )
   );
 
@@ -328,11 +328,11 @@
     </button>
 
     <button data-cloud-view="packs">
-      🎁 Sobres
+      🎁 Tienda Pokémon
     </button>
 
     <button data-cloud-view="dex">
-      📖 Índice
+      📖 Índice Pokémon
     </button>
   `;
 
@@ -658,14 +658,14 @@
     '.lg-shortcuts'
   );
 
-  if (shortcuts) {
+  if (shortcuts && !home?.querySelector('[data-lg-cloud="inventory"]')) {
 
     const button = document.createElement('button');
 
     button.type = 'button';
 
     button.textContent =
-      '🎒 Pokémon online';
+      '🎒 Mi inventario online';
 
     button.onclick = () => openCloud();
 
