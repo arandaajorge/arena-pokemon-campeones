@@ -303,6 +303,7 @@ async function refresh(){
       roomBox.hidden=true;
       racingReadyPanel.hidden=true;
       racingStartPanel.hidden=true;
+      document.dispatchEvent(new CustomEvent('arena:online-racing-session',{detail:null}));
 
       status('Sesión sincronizada.');
 
@@ -387,7 +388,7 @@ async function refresh(){
         const startAt=s.game_state?.start_at;
         racingStartInfo.textContent='🏁 Partida iniciada'+
           (startAt?' · Salida programada: '+new Date(startAt).toLocaleTimeString():'')+
-          '. Pista de prueba disponible debajo de los datos de la sala.';
+          '. Pista disponible debajo de los datos de la sala.';
       }
     }
 
@@ -437,7 +438,7 @@ async function refresh(){
 
     status(
       s.room_status==='playing'
-      ?(s.game_type==='racing'?'Pista de prueba disponible. La sincronización de autos será el siguiente paso.':'Partida recuperada. El tablero jugable aún está pendiente.')
+      ?(s.game_type==='racing'?'Carrera disponible. Configura la meta y espera al rival.':'Partida recuperada. El tablero jugable aún está pendiente.')
       :s.room_status==='finished'
       ?'Resultado guardado.'
       :s.game_type==='racing'?'Sala sincronizada. Marca Estoy listo para prepararte.'
