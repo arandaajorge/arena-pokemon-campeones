@@ -153,6 +153,18 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden)stopAccelerating();
 });
 
+function updateRaceLeader(){
+  const leader=panel.querySelector('#onlineRaceLeader');
+
+  if(Math.abs(raceDistance-rivalDistance)<1){
+    leader.textContent='🤝 ¡Van empatados!';
+  }else if(raceDistance>rivalDistance){
+    leader.textContent='🏆 ¡VAS GANANDO!';
+  }else{
+    leader.textContent='🏎️ ¡EL RIVAL VA ADELANTE!';
+  }
+}
+
 function updateRaceSpeed(time){
   const dt=lastSpeedTime
     ?Math.min((time-lastSpeedTime)/1000,0.05)
