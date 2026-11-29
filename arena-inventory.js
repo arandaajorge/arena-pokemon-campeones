@@ -24,7 +24,7 @@ panel.style.margin='12px 0';
 panel.innerHTML=`
   <h3>🎒 Inventario online</h3>
 
-  <p>🪙 Monedas online:
+  <p>🪙 Pokémon Coins:
     <strong id="cloudCoins">—</strong>
   </p>
 
