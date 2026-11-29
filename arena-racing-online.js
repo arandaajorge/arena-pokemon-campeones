@@ -270,6 +270,7 @@ channel.on('broadcast',{
 });
 
     if(state==='SUBSCRIBED'){
+      raceConnected=true;
       console.log('🏁 Carrera conectada en tiempo real');
       panel.querySelector('#onlineRaceNotice').textContent=
         '🟢 Conexión online activa';
