@@ -61,15 +61,15 @@ let animation=0;
 let frame=0;
 let roomId=null;
 
+
 let accelerating=false;
 let raceSpeed=0;
-  let rivalSpeed=0;
+let rivalSpeed=0;
 let lastSpeedSent=0;
 let raceConnected=false;
-  let rivalSpeed=0;
-let lastSpeedSent=0;
 let speedFrame=0;
 let lastSpeedTime=0;
+
 
 const accelerateButton=panel.querySelector('#onlineRaceAccelerate');
   accelerateButton.style.touchAction='none';
