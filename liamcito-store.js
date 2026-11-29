@@ -51,15 +51,25 @@
         <button type="button" class="lg-play" data-lg-game="pokemon">▶ JUGAR AHORA</button>
       </div>
       <div>
+        <h2 class="lg-section-title">⭐ Encuentra todo aquí</h2>
+        <div class="lg-home-access">
+          <button type="button" data-lg-cloud="dex"><span>📖</span>Índice Pokémon<br><small>Todos los Pokémon</small></button>
+          <button type="button" data-lg-cloud="packs"><span>🎁</span>Tienda Pokémon<br><small>🪙 Pokémon Coins</small></button>
+          <button type="button" data-lg-cloud="inventory"><span>🎒</span>Mi inventario online</button>
+          <button type="button" data-lg-section="shop"><span>🏬</span>Tienda Liamcito<br><small>💎 LiamCoins · local</small></button>
+          <p class="lg-home-access-note">💎 LiamCoins se guardan en este dispositivo. 🪙 Pokémon Coins se guardan en tu cuenta online.</p>
+        </div>
+      </div>
+      <div>
         <h2 class="lg-section-title">🎮 Explora nuestros juegos</h2>
         <div class="lg-games-grid">${gameCards()}</div>
       </div>
       <div>
         <h2 class="lg-section-title">⚡ Accesos rápidos</h2>
         <div class="lg-shortcuts">
-          <button type="button" data-lg-cloud="packs">🎁 Tienda Pokémon online</button>
-          <button type="button" data-lg-cloud="dex">📖 Pokémon online</button>
-          <button type="button" data-lg-section="shop">🛍️ Tienda local</button>
+          <button type="button" data-lg-cloud="packs">🎁 Tienda Pokémon</button>
+          <button type="button" data-lg-cloud="dex">📖 Índice Pokémon</button>
+          <button type="button" data-lg-section="shop">🏬 Tienda Liamcito</button>
           <button type="button" data-lg-section="index">📚 Pokémon locales</button>
           <button type="button" data-lg-section="online">🌐 Multijugador</button>
           <button type="button" data-lg-section="cpu">🤖 Contra CPU</button>
@@ -92,8 +102,8 @@ document.body.classList.add('liamcito-store');
       <button type="button" data-lg-mode="cpu">🤖 Contra CPU</button>
       <button type="button" data-lg-mode="online">🌐 Multijugador online</button>
       <button type="button" data-lg-mode="cloud-packs">🎁 Tienda Pokémon online · Bono diario</button>
-      <button type="button" data-lg-mode="cloud-dex">📖 Mi colección online</button>
-      <button type="button" data-lg-mode="shop">🛍️ Tienda local</button>
+      <button type="button" data-lg-mode="cloud-dex">📖 Índice Pokémon</button>
+      <button type="button" data-lg-mode="shop">🏬 Tienda Liamcito</button>
       <button type="button" data-lg-mode="packs">🎁 Sobres locales</button>
       <button type="button" data-lg-mode="index">📚 Mis Pokémon locales</button>
       <button type="button" data-lg-mode="close" style="background:#29334b;color:white">Cerrar</button>
