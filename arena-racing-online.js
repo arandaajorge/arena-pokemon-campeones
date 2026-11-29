@@ -187,6 +187,25 @@ raceDistance += (raceSpeed / 3.6) * dt;
 panel.querySelector('#onlineRaceDistance').textContent =
   '🏁 Distancia: ' + Math.floor(raceDistance) + ' m';
 
+updateRaceLeader();
+
+if(
+  raceConnected &&
+  raceChannel &&
+  time-lastDistanceSent>=200
+){
+  lastDistanceSent=time;
+
+  raceChannel.send({
+    type:'broadcast',
+    event:'car_distance',
+    payload:{
+      player_number:number,
+      distance:Math.floor(raceDistance)
+    }
+  }).catch(console.error);
+}
+
     speedDisplay.textContent=
       'Velocidad: '+Math.round(raceSpeed)+' km/h';
     
