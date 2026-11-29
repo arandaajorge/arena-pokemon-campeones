@@ -252,6 +252,25 @@ channel.on('broadcast',{
 });
 
   channel.subscribe((state,err)=>{
+    
+channel.on('broadcast',{
+  event:'car_speed'
+},({payload})=>{
+  if(roomId!==currentRoom)return;
+
+  if(Number(payload?.player_number)===number)return;
+
+  const speed=Number(payload?.speed);
+
+  if(!Number.isFinite(speed))return;
+  if(speed<0 || speed>180)return;
+
+  rivalSpeed=speed;
+
+  panel.querySelector('#onlineRivalSpeed').textContent=
+    'Rival: '+Math.round(rivalSpeed)+' km/h';
+});
+
     if(state==='SUBSCRIBED'){
       console.log('🏁 Carrera conectada en tiempo real');
       panel.querySelector('#onlineRaceNotice').textContent=
