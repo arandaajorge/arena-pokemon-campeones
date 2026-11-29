@@ -491,6 +491,15 @@ function update(detail){
     otherLane=1;
     frame=0;
     raceSpeed=0;
+    rivalSpeed=0;
+lastSpeedSent=0;
+
+panel.querySelector('#onlineRivalSpeed').textContent=
+  'Rival: 0 km/h';
+lastSpeedSent=0;
+
+panel.querySelector('#onlineRivalSpeed').textContent=
+  'Rival: 0 km/h';
     setAccelerating(false);
     rivalSpeed=0;
 lastSpeedSent=0;
