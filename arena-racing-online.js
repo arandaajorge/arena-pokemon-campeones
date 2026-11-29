@@ -232,7 +232,6 @@ async function connectRaceRealtime(){
 
     otherLane=nextLane;
   });
-
 channel.on('broadcast',{
   event:'car_speed'
 },({payload})=>{
@@ -250,7 +249,6 @@ channel.on('broadcast',{
   panel.querySelector('#onlineRivalSpeed').textContent=
     'Rival: '+Math.round(rivalSpeed)+' km/h';
 });
-
   channel.subscribe((state,err)=>{
     
 channel.on('broadcast',{
