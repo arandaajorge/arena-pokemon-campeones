@@ -60,7 +60,7 @@
       <h3>🎁 Recompensa diaria</h3>
 
       <p>
-        ¡Recibe 300 monedas online gratis
+        ¡Recibe 300 Pokémon Coins gratis
         cada 24 horas!
       </p>
 
@@ -123,7 +123,7 @@
 
     if (!nextClaimAt) {
       setButton(
-        '🎁 Reclamar 300 monedas',
+        '🎁 Reclamar 300 Pokémon Coins',
         false
       );
       return;
@@ -137,7 +137,7 @@
       nextClaimAt = null;
 
       setButton(
-        '🎁 Reclamar 300 monedas',
+        '🎁 Reclamar 300 Pokémon Coins',
         false
       );
 
@@ -247,7 +247,7 @@
       setMessage(
         nextClaimAt
           ? 'Ya reclamaste tu recompensa.'
-          : '¡Tienes 300 monedas listas para reclamar!'
+          : '¡Tienes 300 Pokémon Coins listas para reclamar!'
       );
 
     } catch (error) {
@@ -305,7 +305,7 @@
         nextClaimAt = data.next_claim_at;
 
         setMessage(
-          '🎉 ¡Ganaste 300 monedas online! ' +
+          '🎉 ¡Ganaste 300 Pokémon Coins! ' +
           'Nuevo saldo: ' +
           data.total_coins
         );
