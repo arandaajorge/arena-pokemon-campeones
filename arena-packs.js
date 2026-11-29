@@ -135,7 +135,7 @@ panel.className='panel';
 panel.innerHTML=`
 <h3>🎁 Tienda e índice online</h3>
 
-<p>🪙 Saldo online:
+<p>🪙 Pokémon Coins:
   <strong id="cloudStoreCoins">—</strong>
 </p>
 
@@ -211,7 +211,7 @@ role="status"></p>
 
 <p><small>
   Las compras online no utilizan
-  tus monedas locales.
+  tus 💎 LiamCoins locales.
 </small></p>
 `;
 
@@ -645,7 +645,7 @@ async function purchase(pack){
 
   if(!pending&&!confirm(
     '¿Abrir '+pack.name+
-    ' por '+pack.price+' monedas online?'
+    ' por '+pack.price+' Pokémon Coins?'
   ))return;
 
   busy=true;
