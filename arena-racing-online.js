@@ -188,6 +188,9 @@ let names=['Jugador 1','Jugador 2'];
 let animation=0;
 let frame=0;
 let roomId=null;
+let matchId=null;
+let checkpointKey=null;
+let lastCheckpoint=0;
 
 
 let accelerating=false;
@@ -205,6 +208,27 @@ const startButton=panel.querySelector('#onlineRaceStart');
 const lengths=[500,1000,2000,5000];
 const notice=panel.querySelector('#onlineRaceNotice');
 let hitCars=new Set();
+function saveCheckpoint(){
+  if(!checkpointKey||!config)return;
+  try{sessionStorage.setItem(checkpointKey,JSON.stringify({config,startAt,lane,raceDistance,finishTime,hitCars:[...hitCars]}));}
+  catch(error){console.warn('No se pudo guardar la recuperación local',error);}
+}
+function restoreCheckpoint(){
+  if(!checkpointKey)return;
+  try{
+    const data=JSON.parse(sessionStorage.getItem(checkpointKey)||'null');
+    if(!data||!lengths.includes(data.config?.length)||typeof data.config.traffic!=='boolean'||!Number.isFinite(data.startAt))return;
+    if(!Number.isFinite(data.raceDistance)||data.raceDistance<0||data.raceDistance>data.config.length)return;
+    config=data.config;
+    startAt=data.startAt;
+    lane=[0,1,2].includes(data.lane)?data.lane:1;
+    raceDistance=data.raceDistance;
+    finishTime=raceDistance===config.length&&Number.isFinite(data.finishTime)&&data.finishTime>=0?data.finishTime:null;
+    hitCars=new Set(Array.isArray(data.hitCars)?data.hitCars.filter(Number.isInteger):[]);
+    notice.textContent='Partida local recuperada · esperando al rival';
+  }catch(error){console.warn('No se pudo recuperar la partida local',error);}
+}
+window.addEventListener('pagehide',saveCheckpoint);
 function obstacles(distance, length){
   const cars=[];
   for(let i=Math.max(0,Math.floor((distance-160)/85)); i*85+100<=Math.min(length-15,distance+180);i++){
@@ -216,7 +240,7 @@ function obstacles(distance, length){
 function peerOnline(){return rivalReady&&Date.now()-lastPeerAt<=3000;}
 function activeRace(){return raceConnected&&peerOnline()&&config&&startAt&&Date.now()>=startAt&&finishTime===null;}
 function transmit(event,payload){
-  if(raceConnected&&raceChannel)raceChannel.send({type:'broadcast',event,payload:{...payload,player_number:number}}).catch(console.error);
+  if(raceConnected&&raceChannel)raceChannel.send({type:'broadcast',event,payload:{...payload,player_number:number,match_id:matchId}}).catch(console.error);
 }
 startButton.addEventListener('click',()=>{
   if(number!==1||!raceConnected||!rivalReady||Date.now()-lastPeerAt>3000||config)return;
@@ -225,6 +249,7 @@ startButton.addEventListener('click',()=>{
   config={length,traffic:panel.querySelector('#onlineRaceTraffic').checked};
   startAt=Date.now()+5000;
   setup.hidden=true;
+  saveCheckpoint();
   transmit('race_config',{...config,startAt});
 });
 function refreshSetup(){
@@ -349,11 +374,12 @@ function updateRaceSpeed(time){
           }
         }
       }
-      if(raceDistance>=config.length){finishTime=Date.now()-startAt;stopAccelerating();raceSpeed=0;}
+      if(raceDistance>=config.length){finishTime=Date.now()-startAt;stopAccelerating();raceSpeed=0;saveCheckpoint();}
     }else{raceSpeed=0;if(accelerating||activePointer!==null)stopAccelerating();}
     panel.querySelector('#onlineRaceDistance').textContent='🏁 '+Math.floor(raceDistance)+' / '+(config?.length||'—')+' m';
     speedDisplay.textContent='Velocidad: '+Math.round(raceSpeed)+' km/h';
     updateRaceLeader();
+    if(time-lastCheckpoint>=1000){lastCheckpoint=time;saveCheckpoint();}
     if(time-lastStateSent>=200){
       lastStateSent=time;
       transmit('race_state',{lane,speed:raceSpeed,distance:raceDistance,finishTime});
@@ -387,7 +413,7 @@ async function connectRaceRealtime(){
     return;
   }
 
-  if(connectedRoom===roomId && raceChannel)return;
+  if(connectedRoom===roomId+':'+matchId && raceChannel)return;
   raceConnected=false;
 
   if(raceChannel){
@@ -395,7 +421,7 @@ async function connectRaceRealtime(){
     raceChannel=null;
   }
 
-  connectedRoom=roomId;
+  connectedRoom=roomId+':'+matchId;
 
   const currentRoom=roomId;
 
@@ -411,15 +437,16 @@ async function connectRaceRealtime(){
   raceChannel=channel;
 
   channel.on('broadcast',{event:'race_config'},({payload})=>{
-    if(roomId!==currentRoom||raceChannel!==channel||number!==2||Number(payload?.player_number)!==1||config)return;
+    if(roomId!==currentRoom||raceChannel!==channel||payload?.match_id!==matchId||number!==2||Number(payload?.player_number)!==1||config)return;
     if(!lengths.includes(payload.length)||typeof payload.traffic!=='boolean'||!Number.isFinite(payload.startAt))return;
     config={length:payload.length,traffic:payload.traffic};
     startAt=payload.startAt;
+    saveCheckpoint();
     refreshSetup();
     notice.textContent='Meta: '+config.length+' m · Tráfico '+(config.traffic?'activado':'desactivado');
   });
   channel.on('broadcast',{event:'race_state'},({payload})=>{
-    if(roomId!==currentRoom||raceChannel!==channel||Number(payload?.player_number)!==(number===1?2:1))return;
+    if(roomId!==currentRoom||raceChannel!==channel||payload?.match_id!==matchId||Number(payload?.player_number)!==(number===1?2:1))return;
     rivalReady=true;
     lastPeerAt=Date.now();
     if(!config)return;
@@ -618,13 +645,16 @@ function update(detail){
   if(
     !detail||
     detail.game_type!=='racing'||
-    detail.room_status!=='playing'
+    detail.room_status!=='playing'||!detail.match_id||![1,2].includes(Number(detail.player_number))
   ){
     if(isRaceFullscreen())exitRaceFullscreen();
     panel.hidden=true;
     stopAccelerating();
     raceConnected=false;
+    saveCheckpoint();
     roomId=null;
+    matchId=null;
+    checkpointKey=null;
     connectedRoom=null;
     if(raceChannel){
       const oldChannel=raceChannel;
@@ -639,8 +669,15 @@ function update(detail){
 
   const nextId=detail.room_id;
 
-  if(roomId!==nextId){
+  const nextMatch=detail.match_id;
+  const nextNumber=Number(detail.player_number);
+  if(roomId!==nextId||matchId!==nextMatch||number!==nextNumber){
+    saveCheckpoint();
     roomId=nextId;
+    matchId=nextMatch;
+    number=nextNumber;
+    checkpointKey='liamcito:racing:v1:'+matchId+':'+number;
+    lastCheckpoint=0;
     config=null;startAt=0;finishTime=null;rivalFinish=null;lastStateSent=0;lastPeerAt=0;rivalReady=false;hitCars=new Set();
     lane=1;
     otherLane=1;
@@ -657,6 +694,7 @@ function update(detail){
     panel.querySelector('#onlineRivalDistance').textContent='🏎️ Rival: 0 m';
     panel.querySelector('#onlineRivalSpeed').textContent='Rival: 0 km/h';
     panel.querySelector('#onlineRaceLeader').textContent='🏁 Carrera en progreso';
+    restoreCheckpoint();
   }
 
   number=Number(detail.player_number);
@@ -689,6 +727,8 @@ document.addEventListener('arena:section-change',e=>{
   if(e.detail?.section==='online'){
     if(!panel.hidden&&!animation)draw();
   }else if(animation){
+    saveCheckpoint();
+    stopAccelerating();
     cancelAnimationFrame(animation);
     animation=0;
   }
