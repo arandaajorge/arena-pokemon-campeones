@@ -422,6 +422,7 @@ async function refresh(){
     document.dispatchEvent(new CustomEvent('arena:online-racing-session',{
       detail:{
         room_id:s.room_id,
+        match_id:s.match_id||null,
         game_type:s.game_type,
         room_status:s.room_status,
         player_number:myRacingSeat?.player_number||null,
