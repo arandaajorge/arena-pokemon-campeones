@@ -340,3 +340,61 @@
   }
 
 }
+
+/* Immersive local racing: all original controls stay in the same stage. */
+#racing .tr-fullscreen {
+  display:block;
+  margin:6px auto;
+  width:100%;
+  min-height:42px;
+  background:#243554;
+  color:white;
+  border:1px solid #7dd3fc;
+  font-size:14px;
+}
+#racing .tr-goal {margin:4px 0;height:8px}
+#racing .tr-immersive-stage:is(:fullscreen,.tr-fullscreen-fallback) {
+  display:flex!important;
+  flex-direction:column;
+  gap:4px;
+  width:100vw!important;
+  height:100dvh!important;
+  max-width:none!important;
+  max-height:none!important;
+  box-sizing:border-box;
+  background:#10172b;
+  color:white;
+  padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  overflow:hidden;
+}
+#racing .tr-fullscreen-fallback {position:fixed!important;inset:0!important;z-index:100000!important}
+body.tr-immersive-body {overflow:hidden!important}
+#racing .tr-immersive-stage:is(:fullscreen,.tr-fullscreen-fallback) .tr-fullscreen {
+  order:-1;flex:none;width:auto;align-self:flex-end;margin:0;min-height:34px;padding:4px 12px;font-size:12px;
+}
+#racing .tr-immersive-stage:is(:fullscreen,.tr-fullscreen-fallback) :is(.tr-hud,.tr-scenario,.tr-armor,.tr-goal,.race-actions,#raceMsg) {
+  flex:none;margin:0;
+}
+#racing .tr-immersive-stage:is(:fullscreen,.tr-fullscreen-fallback) .tr-stat {padding:3px}
+#racing .tr-immersive-stage:is(:fullscreen,.tr-fullscreen-fallback) .tr-stat small {margin:0;font-size:10px}
+#racing .tr-immersive-stage:is(:fullscreen,.tr-fullscreen-fallback) .tr-stat strong {font-size:clamp(12px,3vw,20px)}
+#racing .tr-immersive-stage:is(:fullscreen,.tr-fullscreen-fallback) .tr-play-area {
+  flex:1;min-height:0;display:flex;flex-direction:column;gap:4px;
+}
+#racing .tr-immersive-stage:is(:fullscreen,.tr-fullscreen-fallback) #raceCanvas {
+  flex:1;min-height:0;width:100%!important;height:0!important;max-width:none!important;aspect-ratio:auto;
+  object-fit:contain;margin:0!important;border-radius:8px!important;
+}
+#racing .tr-immersive-stage:is(:fullscreen,.tr-fullscreen-fallback) .tr-control-area {flex:none}
+#racing .tr-immersive-stage:is(:fullscreen,.tr-fullscreen-fallback) .race-driving {margin:0;gap:6px}
+#racing .tr-immersive-stage:is(:fullscreen,.tr-fullscreen-fallback) .race-driving button {min-height:48px;font-size:22px;padding:3px}
+#racing .tr-immersive-stage:is(:fullscreen,.tr-fullscreen-fallback) .race-driving button small {font-size:11px}
+#racing .tr-immersive-stage:is(:fullscreen,.tr-fullscreen-fallback) .race-top-actions {margin:4px 0 0}
+#racing .tr-immersive-stage:is(:fullscreen,.tr-fullscreen-fallback) #raceFinish {min-height:34px;padding:4px;margin:0}
+#racing .tr-immersive-stage:is(:fullscreen,.tr-fullscreen-fallback) #raceMsg {font-size:12px;min-height:16px}
+@media (orientation:landscape) {
+  #racing .tr-immersive-stage:is(:fullscreen,.tr-fullscreen-fallback) .tr-play-area {flex-direction:row;align-items:stretch}
+  #racing .tr-immersive-stage:is(:fullscreen,.tr-fullscreen-fallback) #raceCanvas {width:0!important;height:100%!important}
+  #racing .tr-immersive-stage:is(:fullscreen,.tr-fullscreen-fallback) .tr-control-area {width:clamp(145px,27vw,260px);display:flex;flex-direction:column;justify-content:center}
+  #racing .tr-immersive-stage:is(:fullscreen,.tr-fullscreen-fallback) .race-driving button {min-height:40px}
+}
