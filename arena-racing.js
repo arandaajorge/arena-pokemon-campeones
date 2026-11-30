@@ -192,10 +192,38 @@
     finishActions
   );
 
-  playArea.append(
-    canvas,
-    controlArea
-  );
+  const stage = node('div',null,'tr-immersive-stage');
+  stage.setAttribute('aria-label','Pista de Turbo Racing local');
+  const fullscreen = node('button','⛶ Pantalla completa','tr-fullscreen');
+  fullscreen.type='button';
+  const goalBar = el('goalBar')?.parentElement;
+  if(goalBar) { goalBar.classList.add('tr-goal'); goalBar.hidden=true; }
+  playArea.append(canvas,controlArea);
+  stage.append(hud,scenario,armor);
+  if(goalBar) stage.append(goalBar);
+  stage.append(playArea,startActions,fullscreen,message);
+  function immersive(){return document.fullscreenElement===stage||stage.classList.contains('tr-fullscreen-fallback');}
+  function updateFullscreen(){fullscreen.textContent=immersive()?'✕ Salir de pantalla completa':'⛶ Pantalla completa';fullscreen.setAttribute('aria-pressed',String(immersive()));}
+  async function exitFullscreen(){
+    stage.classList.remove('tr-fullscreen-fallback');
+    document.body.classList.remove('tr-immersive-body');
+    if(document.fullscreenElement===stage){try{await document.exitFullscreen();}catch(error){console.warn(error);}}
+    updateFullscreen();
+  }
+  fullscreen.onclick=async()=>{
+    if(immersive()){await exitFullscreen();return;}
+    try{
+      if(!stage.requestFullscreen)throw Error('Fullscreen no disponible');
+      await stage.requestFullscreen();
+    }catch(error){
+      stage.classList.add('tr-fullscreen-fallback');
+      document.body.classList.add('tr-immersive-body');
+    }
+    updateFullscreen();
+  };
+  document.addEventListener('fullscreenchange',updateFullscreen);
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&stage.classList.contains('tr-fullscreen-fallback'))exitFullscreen();});
+  updateFullscreen();
 
   const raceView = node(
     'div',null,'tr-race-view'
@@ -203,11 +231,7 @@
 
   raceView.append(
     configuration,
-    hud,
-    scenario,
-    armor,
-    playArea,
-    startActions
+    stage
   );
 
   if (keyboard) {
@@ -227,7 +251,6 @@
     menu,
     raceView,
     garage,
-    message,
     oldTop,
     oldHud
   );
@@ -250,6 +273,7 @@
     );
 
     if (active) tab = 'race';
+    if(goalBar)goalBar.hidden=modeSelect.value!=='championship';
 
     raceView.hidden = tab !== 'race';
 
@@ -386,6 +410,7 @@
     event => {
 
       if (event.detail?.section !== 'racing') {
+        if(immersive())exitFullscreen();
         return;
       }
 
@@ -397,7 +422,7 @@
   );
 
   modeSelect.addEventListener(
-    'change',updateHud
+    'change',()=>{renderLayout();updateHud();}
   );
 
   el('raceStage').addEventListener(
