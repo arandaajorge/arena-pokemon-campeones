@@ -421,3 +421,22 @@ body.tr-immersive-body {overflow:hidden!important}
 .tr-car-items button {
   margin: 0;
 }
+
+.tr-car-preview {
+  max-width: 440px;
+  margin: 14px auto 0;
+  text-align: center;
+}
+
+.tr-car-preview canvas,
+.tr-car-items canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  background: radial-gradient(ellipse at 50% 65%, #314565, #121c32 72%);
+}
+
+.tr-car-preview figcaption {
+  margin-top: 6px;
+}

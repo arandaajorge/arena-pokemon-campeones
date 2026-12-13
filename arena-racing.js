@@ -130,7 +130,53 @@
     if (label) customizations.append(label);
   }
 
-  garage.append(customizations);
+  const preview = node('figure', null, 'tr-car-preview');
+  const previewCanvas = createCarCanvas();
+  const previewLabel = node('figcaption');
+  const previewTurbo = node('button', 'Ver nitro');
+  previewTurbo.type = 'button';
+  previewTurbo.setAttribute('aria-pressed', 'false');
+  preview.append(previewCanvas, previewLabel, previewTurbo);
+  garage.append(customizations, preview);
+
+  let showPreviewTurbo = false;
+
+  function createCarCanvas() {
+    const surface = node('canvas');
+    surface.width = 320;
+    surface.height = 156;
+    surface.setAttribute('aria-hidden', 'true');
+    return surface;
+  }
+
+  function paintCar(surface, model, options, boost = false) {
+    const context = surface.getContext('2d');
+    if (!context) return;
+    context.clearRect(0, 0, surface.width, surface.height);
+    drawPlayerCar(context, 160, 100, 2.15, model, options, boost);
+  }
+
+  function renderPreview() {
+    const model = selectedRaceCar();
+    previewLabel.textContent = `${model.name} equipado · ${model.speed} km/h`;
+    paintCar(previewCanvas, model, {
+      ...car,
+      color: el('paint').value,
+      wing: el('wing').checked,
+      neon: el('neon').checked,
+      neonColor: el('neonColor').value
+    }, showPreviewTurbo);
+  }
+
+  previewTurbo.onclick = () => {
+    showPreviewTurbo = !showPreviewTurbo;
+    previewTurbo.setAttribute('aria-pressed', String(showPreviewTurbo));
+    renderPreview();
+  };
+  customizations.addEventListener('input', renderPreview);
+  customizations.addEventListener('change', renderPreview);
+  garageItems.addEventListener('click', renderPreview);
+
 
   const shop = node('section', null, 'tr-car-shop');
   const shopHeading = node('h3', 'Tienda de carros');
@@ -143,10 +189,15 @@
 
   function renderCarShop() {
     const selected = selectedRaceCar();
+    renderPreview();
     shopBalance.textContent = `Monedas de Liamcito GameStore: ${state.coins}`;
     shopItems.replaceChildren(...raceCars.map(model => {
       const owned = model.price === 0 || car.ownedCars.includes(model.id);
       const item = node('div');
+      const thumbnail = createCarCanvas();
+      const colors = {starter:'#278bbc', street:'#f39c36', track:'#7c66fa', super:'#ef4444'};
+      paintCar(thumbnail, model, {color:colors[model.id], tires:0});
+      item.append(thumbnail);
       item.append(node('strong', `${model.name} · ${model.speed} km/h`));
 
       const button = node('button', model.id === selected.id ? 'Equipado' :
