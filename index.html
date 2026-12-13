@@ -179,6 +179,20 @@ function stageOptions(){R('raceStage').innerHTML=stages.map((a,i)=>`<option valu
 function selectRace(){if(running)return;mode=R('raceMode').value;stage=Math.min(car.unlocked-1,Number(R('raceStage').value)||0);dist=0;traffic=[];R('champControls').classList.toggle('hidden',mode!=='championship');raceDisplay();drawRace();}
 function confirmRaceFinish(){if(running && window.confirm("¿Terminar la carrera? Se guardarán tus monedas y distancia, pero finalizará el recorrido."))stopRace(false);}
 function raceLock(v){R("raceFinish").disabled=!v;for(const id of ['raceMode','raceStage','paint','wing','neon','neonColor'])R(id).disabled=v;}
+const raceCars = [
+  {id:'starter', name:'Inicial', speed:180, price:0},
+  {id:'street', name:'Coupé', speed:220, price:2000},
+  {id:'track', name:'GT de pista', speed:260, price:5000},
+  {id:'super', name:'Deportivo', speed:300, price:10000}
+];
+
+car.ownedCars = Array.isArray(car.ownedCars) ? car.ownedCars : [];
+
+function selectedRaceCar() {
+  return raceCars.find(model => model.id === car.selectedCar &&
+    (model.price === 0 || car.ownedCars.includes(model.id))) || raceCars[0];
+}
+
 const level=()=>1+Math.floor(car.xp/300);
 function raceDisplay(speed=0){R("raceTop").textContent=`🏁 ${(dist/1000).toFixed(2)} km · ❤️ ${lives}/3 · 🪙 ${bonus}`;R("armorText").textContent=`🛡️ Blindaje ${shield}/${1+car.armor}${protect>0?" · Escudo activo":""}`;R("armorBar").style.width=(100*shield/(1+car.armor))+"%";R('stageInfo').textContent=`${stages[stage][0]} · Meta ${stages[stage][1]} km · Premio ${stages[stage][2]} 🪙 · ${Math.max(0,stages[stage][1]-dist/1000).toFixed(2)} km restantes`;R('goalBar').style.width=Math.min(100,dist/(stages[stage][1]*10))+'%';R("raceHud").textContent=`${mode==='infinite'?stages[Math.floor(dist/5000)%stages.length][0]+' · ':''}${Math.floor(speed)} km/h · Nitro ${nitro>0?"activo":"listo"}`}
 function garage(){R('raceStats').textContent=`Nivel ${level()} · XP ${car.xp} · Récord ${Math.floor(car.best)} m`;R('garageItems').innerHTML=[['motor','Motor'],['tires','Llantas'],['armor','Blindaje'],['turbo','Turbo']].map(([k,n])=>`<button onclick="upgradeRace('${k}')" ${car[k]>=5?'disabled':''}>${n} ${car[k]}/5 · ${100*(car[k]+1)} 🪙</button>`).join('');R('paint').value=car.color;R('wing').checked=car.wing;R('neon').checked=car.neon;R('neonColor').value=car.neonColor;stageOptions();raceDisplay();drawRace();}
@@ -188,7 +202,7 @@ function startRace(){if(running)return;dist=0;lane=target=0;traffic=[];spawn=0;s
 function stopRace(won=false){if(!running)return;running=false;raceLock(false);cancelAnimationFrame(frame);earned=Math.floor(dist/40)+bonus+(won?stages[stage][2]:0);if(won){car.unlocked=Math.max(car.unlocked,Math.min(stages.length,stage+2));if(stage===stages.length-1)car.completed=true;}state.coins+=earned;car.xp+=Math.floor(dist/5);car.best=Math.max(car.best,dist);save();R('raceMsg').textContent=`Carrera terminada: ${Math.floor(dist)} m · +${earned} monedas`;garage();if(won)showReward('🏁 ¡Meta alcanzada!',stages[stage][0],`+${earned} monedas en total · ${stage===stages.length-1?'¡Campeonato completado!':'Siguiente carrera desbloqueada'}`)}
 function steer(d){if(running)target=Math.max(-1,Math.min(1,target+d))}
 function boostRace(){if(running&&nitro===0)nitro=2+car.turbo*.6}
-function raceLoop(t){if(!running)return;let dt=last?Math.min(.05,(t-last)/1000):0;last=t;let speed=85+car.motor*9+Math.min(100,dist/25)+(nitro>0?85:0);nitro=Math.max(0,nitro-dt);dist+=speed*dt/3.6;if(mode==='championship'&&dist>=stages[stage][1]*1000){dist=stages[stage][1]*1000;stopRace(true);return;}protect=Math.max(0,protect-dt);pickupTimer-=dt;if(pickupTimer<=0){traffic.push({l:Math.floor(Math.random()*3)-1,z:0,item:["❤️","🔧","🪙","🛡️"][Math.floor(Math.random()*4)]});pickupTimer=3+Math.random()*3;}roadTime+=speed*dt/35;lane+=(target-lane)*Math.min(1,dt*(7+car.tires*2));spawn-=dt;if(spawn<=0){traffic.push({l:Math.floor(Math.random()*3)-1,z:0,type:Math.floor(Math.random()*3),color:['#29d5ff','#ffdc49','#a78bfa'][Math.floor(Math.random()*3)]});spawn=Math.max(.48,1.45-dist/4000)}for(let o of traffic){let prev=o.z;o.z+=dt*speed/240;if(prev<.84&&o.z>=.84&&Math.abs(o.l-lane)<.48){if(o.item){if(o.item==='❤️')lives=Math.min(3,lives+1);if(o.item==='🔧')shield=Math.min(1+car.armor,shield+1);if(o.item==='🪙')bonus+=10;if(o.item==='🛡️')protect=5;o.z=2;}else if(protect<=0){if(shield>0)shield--;else {lives--;if(lives<=0){raceDisplay(speed);stopRace();return}shield=1+car.armor;protect=2;}}}}traffic=traffic.filter(o=>o.z<1.2);raceDisplay(speed);drawRace();frame=requestAnimationFrame(raceLoop)}
+function raceLoop(t){if(!running)return;let dt=last?Math.min(.05,(t-last)/1000):0;last=t;let speed=Math.min(selectedRaceCar().speed,85+car.motor*9+Math.min(selectedRaceCar().speed-85,dist/25)+(nitro>0?85:0));nitro=Math.max(0,nitro-dt);dist+=speed*dt/3.6;if(mode==='championship'&&dist>=stages[stage][1]*1000){dist=stages[stage][1]*1000;stopRace(true);return;}protect=Math.max(0,protect-dt);pickupTimer-=dt;if(pickupTimer<=0){traffic.push({l:Math.floor(Math.random()*3)-1,z:0,item:["❤️","🔧","🪙","🛡️"][Math.floor(Math.random()*4)]});pickupTimer=3+Math.random()*3;}roadTime+=speed*dt/35;lane+=(target-lane)*Math.min(1,dt*(7+car.tires*2));spawn-=dt;if(spawn<=0){traffic.push({l:Math.floor(Math.random()*3)-1,z:0,type:Math.floor(Math.random()*3),color:['#29d5ff','#ffdc49','#a78bfa'][Math.floor(Math.random()*3)]});spawn=Math.max(.48,1.45-dist/4000)}for(let o of traffic){let prev=o.z;o.z+=dt*speed/240;if(prev<.84&&o.z>=.84&&Math.abs(o.l-lane)<.48){if(o.item){if(o.item==='❤️')lives=Math.min(3,lives+1);if(o.item==='🔧')shield=Math.min(1+car.armor,shield+1);if(o.item==='🪙')bonus+=10;if(o.item==='🛡️')protect=5;o.z=2;}else if(protect<=0){if(shield>0)shield--;else {lives--;if(lives<=0){raceDisplay(speed);stopRace();return}shield=1+car.armor;protect=2;}}}}traffic=traffic.filter(o=>o.z<1.2);raceDisplay(speed);drawRace();frame=requestAnimationFrame(raceLoop)}
 function drawRace(){let w=cv.width,h=cv.height;let sky=ctx.createLinearGradient(0,0,0,h);let scenery=stages[mode==='championship'?stage:Math.floor(dist/5000)%stages.length];sky.addColorStop(0,scenery[3]);sky.addColorStop(.48,scenery[4]);sky.addColorStop(.49,scenery[5]);sky.addColorStop(1,scenery[5]);ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);ctx.fillStyle='#ffcb78';ctx.beginPath();ctx.arc(w*.73,h*.2,45,0,Math.PI*2);ctx.fill();for(let i=0;i<14;i++){let x=i*39-15,y=190;ctx.fillStyle=scenery[5];if(scenery===stages[1]||scenery===stages[3]){ctx.beginPath();ctx.moveTo(x-40,y);ctx.lineTo(x+20,y-35-(i%4)*19);ctx.lineTo(x+80,y);ctx.fill()}else if(scenery===stages[2]){ctx.beginPath();ctx.moveTo(x-18,y);ctx.lineTo(x+8,y-55-(i%3)*15);ctx.lineTo(x+34,y);ctx.fill()}else{ctx.fillRect(x,y-30-(i%4)*20,28,30+(i%4)*20);ctx.fillStyle='#ffe4a3';for(let j=0;j<i%4+1;j++)ctx.fillRect(x+7,y-14-j*16,5,5)}}if(scenery[6]){ctx.save();ctx.textAlign='center';ctx.font='88px sans-serif';ctx.globalAlpha=.92;ctx.fillText(scenery[6],w*.22,165+Math.sin(roadTime*.8)*8);ctx.font='54px sans-serif';ctx.fillText(scenery[6],w*.85,180+Math.cos(roadTime)*6);ctx.restore();}let bend=Math.sin(dist/650)*65;function pos(z,l){let y=h*.36+z*z*h*.64,half=12+z*z*w*.48;return [w/2+bend*(1-z)+l*half*.64,y,half]};for(let i=0;i<45;i++){let a=i/45,b=(i+1)/45,p=pos(a,0),q=pos(b,0);ctx.fillStyle=(Math.floor(i+roadTime*3)%6<3)?'#33394b':'#3c4355';ctx.beginPath();ctx.moveTo(p[0]-p[2],p[1]);ctx.lineTo(p[0]+p[2],p[1]);ctx.lineTo(q[0]+q[2],q[1]);ctx.lineTo(q[0]-q[2],q[1]);ctx.fill();if(Math.floor(i+roadTime*3)%9<4){ctx.strokeStyle='#fff4ba';ctx.lineWidth=1+b*3;for(let l of [-.5,.5]){let x=pos(a,l),y=pos(b,l);ctx.beginPath();ctx.moveTo(x[0],x[1]);ctx.lineTo(y[0],y[1]);ctx.stroke()}}}function vehicle(x,y,s,c,type,player){ctx.save();ctx.translate(x,y);ctx.scale(s,s);if(player&&car.neon){ctx.shadowColor=car.neonColor;ctx.shadowBlur=24;ctx.fillStyle=car.neonColor;ctx.globalAlpha=.65;ctx.beginPath();ctx.ellipse(0,2,43,12,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;ctx.shadowBlur=0;}let bw=type===1?24:type===2?66:58;ctx.fillStyle='#10101b';let tire=9+(player?car.tires*2:0);ctx.fillRect(-bw/2-tire+5,-22,tire,29);ctx.fillRect(bw/2-5,-22,tire,29);ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(-bw/2,0);ctx.lineTo(-bw/2,-25);ctx.lineTo(-bw*.34,-42);ctx.lineTo(bw*.34,-42);ctx.lineTo(bw/2,-25);ctx.lineTo(bw/2,0);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#16253d';ctx.fillRect(-bw*.31,-35,bw*.62,13);ctx.fillStyle='#ffec9b';ctx.fillRect(-bw*.43,-10,bw*.23,5);ctx.fillRect(bw*.20,-10,bw*.23,5);if(player&&car.armor){ctx.fillStyle='#aab8c8';ctx.fillRect(-bw/2-2,-5,bw+4,3+car.armor);ctx.fillRect(-bw/2-3,-23,4+car.armor,17);ctx.fillRect(bw/2-1-car.armor,-23,4+car.armor,17)}if(player&&car.motor){ctx.fillStyle='#cbd5e1';for(let i=0;i<Math.min(4,car.motor+1);i++)ctx.fillRect(-18+i*10,0,6,5+car.motor)}if(player&&car.wing){ctx.fillStyle='#141424';ctx.fillRect(-20,-25,5,13);ctx.fillRect(15,-25,5,13);ctx.fillRect(-bw*.72,-28,bw*1.44,7)}if(player&&nitro>0){ctx.fillStyle='#43eaff';ctx.shadowColor='#43eaff';ctx.shadowBlur=12+car.turbo*3;ctx.fillRect(-12,1,7,17+car.turbo*5);ctx.fillRect(5,1,7,17+car.turbo*5);ctx.shadowBlur=0}ctx.restore()};for(let o of [...traffic].sort((a,b)=>a.z-b.z)){let p=pos(o.z,o.l);if(o.item){ctx.font=`${Math.max(10,12+o.z*35)}px sans-serif`;ctx.textAlign="center";ctx.fillText(o.item,p[0],p[1]);}else vehicle(p[0],p[1],.12+o.z*1.6,o.color,o.type,false)}if(mode==='championship'&&stages[stage][1]*1000-dist<180){let z=Math.min(.88,Math.max(.05,1-(stages[stage][1]*1000-dist)/180)),p=pos(z,0);for(let i=0;i<12;i++){ctx.fillStyle=i%2?'#111':'#fff';ctx.fillRect(p[0]-p[2]+i*p[2]/6,p[1],p[2]/6,4+z*10)}}let p=pos(.88,lane);vehicle(p[0],p[1],1.8,car.color,0,true)}
 document.addEventListener('keydown',e=>{if(R('racing').classList.contains('hidden'))return;if(['ArrowLeft','ArrowRight',' '].includes(e.key)){e.preventDefault();if(e.repeat)return;if(e.key==='ArrowLeft')steer(-1);else if(e.key==='ArrowRight')steer(1);else boostRace()}});
 if(state.puzzle&&Array.isArray(state.puzzle.grid)&&state.puzzle.grid.length){arrowGrid=state.puzzle.grid;arrowMoves=state.puzzle.moves;arrowWon=state.puzzle.won;puzzleLives=state.puzzle.lives;drawArrowGame("Desafío guardado")}else newArrowGame();loadChoices();save();shield=1+car.armor;garage();
@@ -197,7 +211,7 @@ if(state.puzzle&&Array.isArray(state.puzzle.grid)&&state.puzzle.grid.length){arr
 <!-- Sistema online -->
 
 <script src="./arena-online.js?v=465"></script>
-<script src="./arena-racing-online.js?v=14"></script>
+<script src="./arena-racing-online.js?v=15"></script>
 
 <script src="./arena-inventory.js?v=461"></script>
 <script src="./arena-packs.js?v=463"></script>
@@ -226,8 +240,8 @@ if(state.puzzle&&Array.isArray(state.puzzle.grid)&&state.puzzle.grid.length){arr
 <link rel="stylesheet" href="./arena-mobile.css?v=2">
 
 <!-- Carreras -->
-<link rel="stylesheet" href="./arena-racing.css?v=1">
-<script src="./arena-racing.js?v=1"></script>
+<link rel="stylesheet" href="./arena-racing.css?v=3">
+<script src="./arena-racing.js?v=3"></script>
 
 <!-- Intercambios -->
 <link rel="stylesheet" href="./arena-trades.css?v=1">
@@ -245,7 +259,7 @@ if(state.puzzle&&Array.isArray(state.puzzle.grid)&&state.puzzle.grid.length){arr
 <script src="./arena-pack-effects.js?v=6"></script>
   
 <!-- Apertura animada de sobres locales -->
-<script src="./arena-pack-local.js?v=2"></script>
+<script src="./arena-pack-local.js?v=3"></script>
 
 <!-- Bono diario de 300 monedas online -->
 <script src="./arena-daily-rewards.js?v=1"></script>

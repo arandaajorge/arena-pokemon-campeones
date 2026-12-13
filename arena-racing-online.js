@@ -187,6 +187,7 @@ let roomId=null;
 
 let accelerating=false;
 let raceSpeed=0;
+let raceTopSpeed=180;
 let raceDistance=0;
 
 let rivalDistance=0;
@@ -263,12 +264,16 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden)stopAccelerating();
 });
 
+function raceGap(){
+  return raceDistance-rivalDistance;
+}
+
 function updateRaceLeader(){
   const leader=panel.querySelector('#onlineRaceLeader');
 
-  if(Math.abs(raceDistance-rivalDistance)<1){
+  if(Math.abs(raceGap())<1){
     leader.textContent='🤝 ¡Van empatados!';
-  }else if(raceDistance>rivalDistance){
+  }else if(raceGap()>0){
     leader.textContent='🏆 ¡VAS GANANDO!';
   }else{
     leader.textContent='🏎️ ¡EL RIVAL VA ADELANTE!';
@@ -289,7 +294,7 @@ function updateRaceSpeed(time){
 
     raceSpeed=Math.max(
       0,
-      Math.min(180,raceSpeed+acceleration*dt)
+      Math.min(raceTopSpeed,raceSpeed+acceleration*dt)
     );
 
 raceDistance += (raceSpeed / 3.6) * dt;
@@ -311,7 +316,7 @@ if(
     event:'car_distance',
     payload:{
       player_number:number,
-      distance:Math.floor(raceDistance)
+      distance:raceDistance
     }
   }).catch(console.error);
 }
@@ -428,7 +433,7 @@ channel.on('broadcast',{
     const speed=Number(payload?.speed);
   
     if(!Number.isFinite(speed))return;
-    if(speed<0 || speed>180)return;
+    if(speed<0 || speed>300)return;
   
     rivalSpeed=speed;
   
@@ -569,9 +574,10 @@ function draw(){
 
   ctx.setLineDash([]);
 
-  function car(x,y,color,label){
+  function car(x,y,color,label,scale){
     ctx.save();
     ctx.translate(x,y);
+    ctx.scale(scale,scale);
 
     ctx.fillStyle='#090d1c';
     ctx.fillRect(-27,-19,10,50);
@@ -597,21 +603,23 @@ function draw(){
     ctx.restore();
   }
 
-  const myX=75+lane*125;
+  const gap=raceGap();
+  const offset=Math.abs(gap)<1?0:Math.sign(gap)*Math.min(90,26+Math.abs(gap)*2);
+  const racers=[
+    {lane:otherLane,y:325+offset,color:number===1?'#22d3ee':'#fb7185',
+      label:names[number===1?1:0]},
+    {lane,y:325-offset,color:number===1?'#fb7185':'#22d3ee',
+      label:'TÚ · '+names[number-1]}
+  ];
 
-  car(
-    75+otherLane*125,
-    255,
-    number===1?'#22d3ee':'#fb7185',
-    names[number===1?1:0]
-  );
-
-  car(
-    myX,
-    380,
-    number===1?'#fb7185':'#22d3ee',
-    'TÚ · '+names[number-1]
-  );
+  racers.sort((first,second)=>first.y-second.y);
+  racers.forEach((racer,index)=>{
+    const perspective=(racer.y-158)/(h-158);
+    const scale=.55+perspective*.55;
+    const laneX=200+(racer.lane-1)*(30+(380/3-30)*perspective);
+    const tieOffset=offset===0 && lane===otherLane ? (index===0?-24:24) : 0;
+    car(laneX+tieOffset,racer.y,racer.color,racer.label,scale);
+  });
 
   ctx.fillStyle='white';
   ctx.font='bold 16px sans-serif';
@@ -652,6 +660,7 @@ function update(detail){
     otherLane=1;
     frame=0;
     raceSpeed=0;
+    raceTopSpeed=selectedRaceCar().speed;
     raceDistance=0;
     rivalSpeed=0;
     rivalDistance=0;
