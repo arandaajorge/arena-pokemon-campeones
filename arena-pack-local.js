@@ -12,6 +12,11 @@
 
   if (!dialog || !name || !title) return;
 
+  const art = document.createElement('div');
+  art.hidden = true;
+  art.setAttribute('aria-hidden','true');
+  art.style.cssText='margin:14px auto;width:min(100%,220px);aspect-ratio:4/3;border:2px solid #facc15;border-radius:18px;background:radial-gradient(circle,#6d50b5,#20183e);font-size:clamp(60px,20vw,110px);place-items:center;box-shadow:0 0 24px #facc1544';
+  title.after(art);
   let stage = null;
   let timer = null;
   let showing = false;
@@ -21,6 +26,8 @@
     stage?.remove();
     stage = null;
     showing = false;
+    art.hidden = true;
+    art.style.display = 'none';
 
     name.hidden = false;
 
@@ -41,6 +48,8 @@
     const detail = el('rewardDetail');
     const button = dialog.querySelector('button');
 
+    art.hidden = true;
+    art.style.display = 'none';
     name.hidden = true;
     if (detail) detail.hidden = true;
     if (button) button.hidden = true;
@@ -80,6 +89,8 @@
         stage?.remove();
         stage = null;
 
+        art.hidden = false;
+        art.style.display = 'grid';
         name.hidden = false;
         if (detail) detail.hidden = false;
 
@@ -113,17 +124,17 @@
   if (typeof originalPack !== 'function') return;
 
     window.pack = function(index) {
-    const previousReward = title.textContent;
-
+    if (dialog.open || showing) return;
+    cleanup();
     originalPack(index);
 
     // Animar únicamente si la compra generó
     // una recompensa nueva.
     if (
       dialog.open &&
-      title.textContent.includes('¡Nueva carta!') &&
-      title.textContent !== previousReward
+      title.textContent.includes('¡Nueva carta!')
     ) {
+      art.textContent = title.textContent.split('¡Nueva carta!')[0].trim() || '✨';
       animateLocalPack();
     }
   };
